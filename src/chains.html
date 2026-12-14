@@ -362,7 +362,7 @@
 
     <script>
       const d = [
-        ["陈林意", "13880744939", ""],
+        // ["陈林意", "13880744939", ""],
         ["蒲筱今", "13980968099", ""],
         ["吴宁衍", "13881839040", ""],
         ["李羽涵", "18980489500", ""],
@@ -405,10 +405,13 @@
         ["吴青青", "15882126308", ""],
         ["薛家彦", "13882193168", ""],
         ["王仕泓", "13608060324", ""],
-        ["薛茂阳", "17780485871", ""],
+        // ["薛茂阳", "17780485871", ""],
         ["袁艺珊", "18980459462", ""],
         ["钟妍颜", "13666172445", ""],
       ];
+
+      // 结果按姓名拼音排序
+      const byPinyin = (a, b) => a[0].localeCompare(b[0], "zh-Hans-CN");
 
       function c() {
         let t = document.getElementById("target").value;
@@ -421,6 +424,7 @@
         for (let i of d) {
           t.indexOf(i[0]) < 0 ? m.push(i) : p.push(i);
         }
+        m.sort(byPinyin);
         showResult(m, p, "check");
       }
 
@@ -434,6 +438,7 @@
         for (let i of d) {
           if (i.join("").indexOf(t) >= 0) f.push(i);
         }
+        f.sort(byPinyin);
         showSearchResult(f, t);
       }
 
