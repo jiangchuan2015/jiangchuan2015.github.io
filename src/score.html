@@ -107,6 +107,7 @@
       text-align: left;
       font-size: 14px;
       white-space: nowrap;
+      vertical-align: middle;
       cursor: pointer;
       user-select: none;
     }
@@ -753,6 +754,19 @@
     const SUBJECTS = ["语文", "数学", "英语", "物理", "化学", "生物"];
     const FULL_MARKS = { 语文: 150, 数学: 150, 英语: 150, 物理: 100, 化学: 100, 生物: 100, [KEY_TOTAL]: 750 };
     const TABLE_COLUMNS = ["序号", KEY_NAME, KEY_EXAM, ...SUBJECTS, KEY_TOTAL, KEY_TOTAL_CLASS_RANK, KEY_TOTAL_YEAR_RANK];
+
+    // 「总分」「英语」数值始终展示 1 位小数（含表头最高分、表格、概览、柱顶标签、气泡）
+    const ONE_DEC_KEYS = [KEY_TOTAL, "英语"];
+    function fmtOneDec(key, value) {
+      if (
+        !ONE_DEC_KEYS.includes(key) ||
+        typeof value !== "number" ||
+        !Number.isFinite(value)
+      ) {
+        return value;
+      }
+      return value.toFixed(1);
+    }
     function genColors(n) {
       const colors = [];
       for (let i = 0; i < n; i++) {
@@ -842,7 +856,7 @@
 
       // myVal === undefined 表示不显示差距（最高合计）
       const cell = (label, stat, myVal, note) =>
-        `<span class="hl-item"><span class="hl-label">${label}：</span><span class="hl-score">${stat.score}</span>${
+        `<span class="hl-item"><span class="hl-label">${label}：</span><span class="hl-score">${fmtOneDec(label, stat.score)}</span>${
           stat.names.length ? `<span class="hl-name">（${stat.names.join("、")}）</span>` : ""
         }${myVal === undefined ? "" : diffTag(label, stat.score, myVal)}${
           note ? `<span class="hl-name hl-note">${note}</span>` : ""
@@ -938,14 +952,21 @@
         exam = document.getElementById("examSelect").value;
       const header = document.getElementById("tableHeaderRow"),
         body = document.getElementById("tableBody");
-      header.innerHTML = TABLE_COLUMNS.map(
-        (c) =>
-          `<th onclick="resort('${c}')" style="cursor:pointer">${c}${sortState.key === c ? (sortState.order === "asc" ? "▲" : "▼") : ""}</th>`,
-      ).join("");
 
-      let filtered = records
-        .filter((r) => r[KEY_EXAM] === exam)
-        .sort((a, b) => {
+      // 表头第二行展示当前考试的各科及总分最高分（同样式、随考试切换重算）
+      const examRecords = records.filter((r) => r[KEY_EXAM] === exam);
+      const topOf = (key) => pickTop(examRecords, key).score;
+      header.innerHTML = TABLE_COLUMNS.map((c) => {
+        const arrow =
+          sortState.key === c ? (sortState.order === "asc" ? "▲" : "▼") : "";
+        const top =
+          c === KEY_TOTAL || SUBJECTS.includes(c)
+            ? `<br><span style="color:#2563eb">${fmtOneDec(c, topOf(c))}</span>`
+            : "";
+        return `<th onclick="resort('${c}')" style="cursor:pointer">${c}${arrow}${top}</th>`;
+      }).join("");
+
+      let filtered = examRecords.sort((a, b) => {
           let v1 = a[sortState.key],
             v2 = b[sortState.key];
           const res =
@@ -964,7 +985,7 @@
               if (c === KEY_NAME) {
                 return `<td><button type="button" class="student-name">${r[c]}</button></td>`;
               }
-              return `<td${scoreClass ? ` class="${scoreClass}"` : ""}>${c === "序号" ? i + 1 : (r[c] ?? "")}</td>`;
+              return `<td${scoreClass ? ` class="${scoreClass}"` : ""}>${c === "序号" ? i + 1 : fmtOneDec(c, r[c] ?? "")}</td>`;
             }).join("")}</tr>`,
         )
         .join("");
@@ -1114,7 +1135,7 @@
           html += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${colors[si]}" rx="1" />`;
           const scoreClass = isScore ? getScoreClass(cat, s[i]) : "";
           const textColor = scoreClass === "score-highlight" ? COLOR_SCORE_HIGHLIGHT : scoreClass === "score-low" ? COLOR_SCORE_LOW : "#333";
-          html += `<text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="${scoreClass ? "bold" : "normal"}" fill="${textColor}">${val}</text>`;
+          html += `<text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="${scoreClass ? "bold" : "normal"}" fill="${textColor}">${fmtOneDec(cat, val)}</text>`;
         });
         const lcx = margin.l + i * groupStep + groupStep / 2;
         const lw = [...cat].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? 13 : 7.5), 0);
